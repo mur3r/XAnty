@@ -30,6 +30,15 @@ rotation_unreachable|Не удалось отправить запрос на р
 rotation_http|Провайдер ротации вернул HTTP {code}. Проверьте ссылку и ограничения смены IP.|Rotation provider returned HTTP {code}. Check the link and limits.|Провайдер ротації повернув HTTP {code}. Перевірте посилання та обмеження зміни IP.
 ua_title|User-Agent профиля|Profile User-Agent|User-Agent профілю
 ua_mode|Режим User-Agent|User-Agent mode|Режим User-Agent
+profile_name_only_hint|Для обычного браузерного профиля достаточно названия. Логин X и данные входа можно оставить пустыми; автовход X по умолчанию выключен.|A browser profile only needs a name. Leave the X login details blank; X auto-login is off by default.|Для звичайного браузерного профілю достатньо назви. Логін X та дані входу можна залишити порожніми; автовхід X типово вимкнений.
+x_username_optional|Логин X (необязательно)|X username (optional)|Логін X (необов’язково)
+profile_no_x|Без логина X|No X username|Без логіна X
+profile_name_or_login|Укажите название профиля или логин X.|Enter a profile name or an X username.|Вкажіть назву профілю або логін X.
+x_username_invalid|Логин X: до 32 латинских букв, цифр или подчёркиваний, без @.|X username: up to 32 letters, digits or underscores, without @.|Логін X: до 32 латинських літер, цифр або підкреслень, без @.
+x_username_password_required|Для входа по паролю укажите логин X в настройках профиля.|Add an X username in the profile settings before signing in with a password.|Для входу за паролем вкажіть логін X у налаштуваннях профілю.
+ua_generating|Проверяем версию Chromium…|Checking the Chromium version…|Перевіряємо версію Chromium…
+ua_generated|Готово. User-Agent сформирован для Chromium {version}.|Done. User-Agent generated for Chromium {version}.|Готово. User-Agent сформовано для Chromium {version}.
+ua_generated_unchanged|Проверено: User-Agent уже соответствует Chromium {version}. Для этой основной версии строка остаётся прежней.|Verified: User-Agent already matches Chromium {version}. The same major version produces the same string.|Перевірено: User-Agent уже відповідає Chromium {version}. Для цієї основної версії рядок залишається попереднім.
 ua_auto|Автоматически по версии Chromium|Automatic for the Chromium version|Автоматично за версією Chromium
 ua_manual|Вручную с проверкой совместимости|Manual with compatibility validation|Вручну з перевіркою сумісності
 ua_generate|Сгенерировать по выбранному ядру|Generate for the selected browser|Згенерувати для вибраного ядра
@@ -486,6 +495,9 @@ http_api_error|Dolphin API вернул HTTP {status}.|Dolphin API returned HTTP
     'Could not read the live User-Agent. Check that the profile is still open.':'ua_live_failed',
     'Invalid proxy. Use host:port:user:password or an http://, https:// or socks5:// proxy URL.':'proxy_format_invalid',
     'HTTPS proxy TLS handshake failed. Check protocol and port.':'proxy_tls_handshake',
+    'Enter a profile name or an X username.':'profile_name_or_login',
+    'X username must contain up to 32 letters, digits or underscores, without @.':'x_username_invalid',
+    'Add an X username before signing in with a password.':'x_username_password_required',
     'Enter an HTTP or HTTPS proxy rotation link.':'rotation_invalid',
     'Add a proxy rotation link in the profile settings first.':'rotation_missing',
     'This proxy rotation link is already in use. Wait for the current rotation to finish.':'rotation_busy',

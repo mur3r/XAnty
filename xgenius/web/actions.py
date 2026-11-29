@@ -6,6 +6,7 @@ GUI-миксинов (sessions / login_parse / dialogs / settings_windows), бе
 import asyncio
 import json
 import re
+import uuid
 from contextlib import ExitStack
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -21,6 +22,7 @@ from xgenius.error_messages import safe_launch_error
 from xgenius.profile_settings import ProfileSettingsError, browser_settings, workspace_settings
 from xgenius.preferences import read_preferences
 from xgenius.user_agent import browser_identity, profile_identity, user_agent_settings
+from xgenius.profile_login import x_username, validate_x_username
 from xgenius.browser_workspace import browser_lock, save_workspace, parse_cookie_input, live_cookies, clear_cache, profile_directory
 from xgenius.profile_leases import ProfileLease
 from xgenius.portable_session import export_session, store_session
@@ -40,6 +42,7 @@ def _credentials(acc: dict) -> AccountCredentials:
     settings = browser_settings(acc)
     return AccountCredentials(
         username=acc["username"],
+        x_username=x_username(acc),
         password=acc.get("password", ""),
         profile_name=acc.get('profile_name') or acc['username'],
         profile_id=acc.get('profile_id',''),
@@ -703,8 +706,21 @@ class Actions:
         username = (data.get("username") or "").strip()
         password = (data.get("password") or "").strip()
         auth_token = (data.get("auth_token") or "").strip()
+        acs = self.am.load_accounts()
+        try:
+            login = validate_x_username(data.get('x_username', username))
+        except ProfileSettingsError as exc:
+            raise ActionError(str(exc)) from None
+        profile_name = str(data.get('profile_name') or '').strip()
+        if not username and not login and not profile_name:
+            raise ActionError('Enter a profile name or an X username.')
         if not username:
-            raise ActionError("Username is required!")
+            # Keep storage paths independent of an optional/editable X login.
+            reserved = {name_key(a['username']) for a in acs}
+            reserved.update(getattr(self.am, 'reserved_profile_names', lambda: set())())
+            username = 'profile_' + uuid.uuid4().hex[:16]
+            while name_key(username) in reserved:
+                username = 'profile_' + uuid.uuid4().hex[:16]
         if type(data.get("auto_login", False)) is not bool:
             raise ActionError("auto_login must be a boolean")
         try:
@@ -714,14 +730,14 @@ class Actions:
             metadata = metadata_values({k: data[k] for k in ('profile_status', 'favorite', 'tags', 'important', 'reminder_at', 'reminder_note', 'icon_text') if k in data})
         except ProfileSettingsError as exc:
             raise ActionError(str(exc)) from exc
-        acs = self.am.load_accounts()
         if any(a["username"] == username for a in acs):
             raise ActionError(f"Account with username '{username}' already exists!")
         if name_key(username) in getattr(self.am,'reserved_profile_names',lambda:set())():
             raise ActionError('A profile with this name already exists or is in trash')
         acs.append({
             "username": username,
-            "profile_name": str(data.get("profile_name") or username).strip(),
+            "x_username": login,
+            "profile_name": profile_name or login or username,
             "notes": str(data.get("notes") or ""),
             "password": password,
             "proxy": (data.get("proxy") or "").strip(),
@@ -971,13 +987,14 @@ class Actions:
         return {'total': len(ids), 'report': report}
 
     def edit_account(self, original: str, data: dict) -> None:
-        new_username = (data.get("username") or "").strip()
+        new_username = (data.get("username", original) or "").strip()
         if not new_username:
             raise ActionError("Username cannot be empty!")
         previous = self._account(original)
         if previous is None:
             raise ActionError("Account not found")
         try:
+            login = validate_x_username(data.get('x_username', previous.get('x_username', new_username)))
             settings = browser_settings({**previous, **data})
             settings.update(user_agent_settings({**previous, **data}, self.e.config))
             settings.update(workspace_settings({**previous,**data}))
@@ -1008,6 +1025,7 @@ class Actions:
         for a in acs:
             if a["username"] == original:
                 a["username"] = new_username
+                a['x_username'] = login
                 a["password"] = data.get("password", a.get("password", ""))
                 a["proxy"] = (data.get("proxy") or "").strip()
                 a['proxy_rotation_url'] = saved_rotation_url

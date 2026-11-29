@@ -40,6 +40,7 @@ class AccountCredentials:
     profile_number: Optional[int] = None
     icon_text: str = ''
     user_agent_mode: str = 'auto'
+    x_username: Optional[str] = None
 
 
 @dataclass

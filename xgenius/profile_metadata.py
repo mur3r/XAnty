@@ -21,6 +21,7 @@ TRACKED += ('restore_tabs','extension_set','icon_text')
 TRACKED += ('important','reminder_at','reminder_note')
 TRACKED += ('block_images','block_media','block_fonts','phishing_protection')
 TRACKED += ('proxy_rotation_url',)
+TRACKED += ('x_username',)
 SECRET_FIELDS = {'password', 'auth_token', 'ct0_token', 'proxy_rotation_url'}
 
 

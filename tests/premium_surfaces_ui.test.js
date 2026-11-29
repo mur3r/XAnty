@@ -16,13 +16,15 @@ function environment(){
  }
  return {c,document,elements,run:code=>vm.runInContext(code,c)};
 }
-const fields=['user_agent_mode','user_agent','profile_name','username','group','profile_status','tags','favorite','notes','important','reminder_at','reminder_note','proxy','proxy_protocol','proxy_rotation_url','password','auth_token','ct0_token','auto_login','restore_tabs','extension_set','icon_text','block_images','block_media','block_fonts','phishing_protection','browser_language','browser_timezone','window_width','window_height'];
+const fields=['user_agent_mode','user_agent','profile_name','username','x_username','group','profile_status','tags','favorite','notes','important','reminder_at','reminder_note','proxy','proxy_protocol','proxy_rotation_url','password','auth_token','ct0_token','auto_login','restore_tabs','extension_set','icon_text','block_images','block_media','block_fonts','phishing_protection','browser_language','browser_timezone','window_width','window_height'];
 
-test('the grouped editor retains all 30 unique controls, constraints and safe defaults',()=>{
+test('the grouped editor retains all 31 unique controls and makes X login optional',()=>{
  const e=environment(),html=e.run('Dialogs.accountFields()');
  const names=[...html.matchAll(/\bname="([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual([...names].sort(),[...fields].sort());assert.equal(new Set(names).size,30);
- assert.match(html,/name="username"[^>]*required[^>]*pattern="\[A-Za-z0-9_\]\{1,32\}"/);
+ assert.deepEqual([...names].sort(),[...fields].sort());assert.equal(new Set(names).size,31);
+ assert.match(html,/type="hidden" name="username" value=""/);
+ assert.match(html,/name="x_username"[^>]*pattern="\[A-Za-z0-9_\]\{1,32\}"/);
+ assert.doesNotMatch(html,/name="x_username"[^>]*required/);
  assert.match(html,/name="proxy_rotation_url" type="url"[^>]*maxlength="8192"/);
  for(const name of ['restore_tabs','phishing_protection'])assert.match(html,new RegExp('name="'+name+'" checked'));
  for(const value of ['active','new','review','unused'])assert.match(html,new RegExp('option value="'+value+'"'));
@@ -117,6 +119,13 @@ test('UA editor exposes auto/manual generation and escapes imported values',()=>
  assert.doesNotMatch(html,/<script>/);assert.match(html,/&lt;script&gt;/);
  assert.match(e.run('rowHTML({username:"qa",profile_name:"QA"})'),/data-act="copy_user_agent"/);
  assert.equal(e.run('typeof ROW_ACTIONS.copy_user_agent'),'function');assert.equal(e.run('typeof ROW_ACTIONS.user_agent'),'function');
+});
+
+test('a profile without X login never displays its storage ID as an X account',()=>{
+ const e=environment();
+ const html=e.run('rowHTML({username:"profile_123",x_username:"",profile_name:"Browser"})');
+ assert.ok(html.includes(e.run('t("profile_no_x")')));assert.doesNotMatch(html,/@profile_123/);
+ assert.match(e.run('rowHTML({username:"profile_123",x_username:"actual_x_login",profile_name:"Browser"})'),/@actual_x_login/);
 });
 
 test('quick UA copy fetches the current profile value and never copies an unavailable identity',async()=>{

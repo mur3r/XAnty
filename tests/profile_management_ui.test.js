@@ -7,8 +7,8 @@ const context=vm.createContext({S:{preferences:{}},Date,console});
 vm.runInContext(readFileSync('xgenius/web/static/profile-management.js','utf8'),context);
 const evaluate=code=>vm.runInContext(code,context);
 test('search finds stable number, tags, notes, name and proxy',()=>{
-  context.row={username:'internal',profile_name:'Название',index:108,tags:['Important'],notes:'Customer note',proxy:'host.test:80',proxy_location:{country:'Ukraine'},proxy_status:'ok'};
-  for(const query of ['108','important','customer','название','host.test','ukraine','INTERNAL'])assert.equal(evaluate(`ProfileUI.matches(row,${JSON.stringify(query)})`),true,query);
+  context.row={username:'internal',x_username:'actual_x_login',profile_name:'Название',index:108,tags:['Important'],notes:'Customer note',proxy:'host.test:80',proxy_location:{country:'Ukraine'},proxy_status:'ok'};
+  for(const query of ['108','important','customer','название','host.test','ukraine','INTERNAL','actual_x_login'])assert.equal(evaluate(`ProfileUI.matches(row,${JSON.stringify(query)})`),true,query);
   assert.equal(evaluate("ProfileUI.matches(row,'not present')"),false);
 });
 test('favorites sort globally and preserve relative order',()=>{

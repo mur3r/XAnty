@@ -448,11 +448,6 @@ class WebApp(WorkspaceApiMixin):
         actions = self._require_engine()
         return self._json(await actions._run_profile_worker(browser_identity, actions.e.config))
 
-    async def api_user_agent(self, request):
-        from xgenius.user_agent import browser_identity
-        actions = self._require_engine()
-        return self._json(await actions._run_profile_worker(browser_identity, actions.e.config))
-
     async def api_profile_tool(self,request):
         if request.method == 'GET' and request.match_info['tool'] not in ('cookies', 'user_agent'):
             raise web.HTTPMethodNotAllowed(request.method,['POST'])
@@ -713,7 +708,6 @@ class WebApp(WorkspaceApiMixin):
             web.get("/api/accounts/{username}/cookies", self.api_cookies_export),
             web.post("/api/accounts/{username}/cookies", self.api_cookies_import),
             web.get("/api/accounts/{username}", self.api_accounts_get),
-            web.get("/api/browser/user-agent", self.api_user_agent),
             web.put("/api/accounts/{username}", self.api_accounts_edit),
             web.post("/api/actions/{name}", self.api_action),
             web.static("/static", STATIC_DIR),
