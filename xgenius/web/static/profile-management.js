@@ -11,7 +11,7 @@ const ProfileUI = (() => {
   }
   function matches(a,query){
     const tags=Array.isArray(a.tags)?a.tags.map(tag=>typeof tag==='string'?tag:tag?.name||''):a.tags||'';
-    return [a.index,a.username,a.profile_name,a.dolphin_profile_id,a.group,a.proxy,a.notes,tags,a.proxy_ip,
+    return [a.index,a.username,a.x_username,a.profile_name,a.dolphin_profile_id,a.group,a.proxy,a.notes,tags,a.proxy_ip,
       ...(a.proxy_status==='ok'?[...Object.values(a.proxy_location||{}),a.proxy_location?.country_code==='US'?'USA':'']:[])]
       .join(' ').toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   }

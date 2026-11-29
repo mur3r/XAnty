@@ -99,7 +99,7 @@ def audit_dimensions(page):
 def audit_editor(page, name, embed=False, nested=False):
     page.locator('.header-actions [data-tool="add"]').click()
     active = modal(page)
-    expect(active.locator('.account-form [name]')).to_have_count(30)
+    expect(active.locator('.account-form [name]')).to_have_count(31)
     protocol = active.locator('[name="proxy_protocol"]')
     expect(protocol.locator('option')).to_have_count(4)
     protocol.select_option('https')
@@ -124,7 +124,8 @@ def audit_editor(page, name, embed=False, nested=False):
     assert dimensions['scroll'] <= dimensions['width'] + 1, dimensions
     assert dimensions['top'] >= 0 and dimensions['bottom'] <= dimensions['viewport'], dimensions
     active.locator('[name="profile_name"]').fill('QA visual audit')
-    active.locator('[name="username"]').fill('qa_visual')
+    expect(active.locator('[name="x_username"]')).to_have_value('')
+    assert active.locator('[name="x_username"]').get_attribute('required') is None
     if nested:
         active.locator('[data-extension-manage]').click()
         expect(page.locator('.modal-overlay')).to_have_count(2)

@@ -15,6 +15,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from xgenius.cookies import load_cookies, save_cookies
 from xgenius.profile_settings import browser_settings, workspace_settings
 from xgenius.auto_login_policy import is_auto_login_enabled
+from xgenius.profile_login import x_username
 from xgenius.core import classify_driver_error
 from xgenius.models import AccountCredentials, AccountState
 from xgenius.process_utils import hard_close_browser
@@ -174,6 +175,9 @@ class AuthMixin:
 
     async def _perform_login(self, browser: webdriver.Chrome, credentials: AccountCredentials) -> None:
         try:
+            login = x_username(vars(credentials))
+            if not login:
+                raise ValueError('Add an X username before signing in with a password.')
             loop = asyncio.get_event_loop()
             await loop.run_in_executor(None, lambda: browser.get("https://x.com/login"))
             await asyncio.sleep(2)
@@ -194,7 +198,7 @@ class AuthMixin:
                 EC.presence_of_element_located((By.NAME, "text"))
             ))
             await loop.run_in_executor(None, username_field.clear)
-            for char in credentials.username:
+            for char in login:
                 await loop.run_in_executor(None, lambda: username_field.send_keys(char))
                 await asyncio.sleep(random.uniform(0.05, 0.15))
             
@@ -373,6 +377,7 @@ class AuthMixin:
 
             credentials = AccountCredentials(
                 username=account_data["username"],
+                x_username=x_username(account_data),
                 password=account_data.get("password", ""),
                 profile_name=account_data.get('profile_name') or account_data['username'],
                 profile_id=account_data.get('profile_id', ''),

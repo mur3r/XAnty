@@ -113,7 +113,7 @@ def _settings_only_account(account: dict) -> dict:
     # Do not recursively redact untyped metadata: notes, Dolphin snapshots,
     # user-agent strings, proxy URLs, extension data and future fields can all
     # carry credentials under unrelated names. Preserve only typed settings.
-    return {'username': account['username'], 'auto_login': False,
+    return {'username': account['username'], 'x_username': '', 'auto_login': False,
             **browser_settings(account), **workspace_settings(account)}
 
 

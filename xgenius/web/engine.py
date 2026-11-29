@@ -1,6 +1,7 @@
 """Runtime browser sessions and state for the local web interface."""
 import asyncio
 from ipaddress import ip_address
+from xgenius.profile_login import x_username
 import threading
 import time
 from datetime import datetime
@@ -148,6 +149,7 @@ class Engine:
                 "runtime_seconds": acc.get('runtime_seconds', 0),
                 "runtime_checkpoint": acc.get('runtime_checkpoint'),
                 "username": u,
+                "x_username": x_username(acc),
                 "profile_name": acc.get("profile_name") or acc.get("dolphin_name") or u,
                 "notes": acc.get("notes", ""),
                 "tags": acc.get("tags", []),

@@ -7,7 +7,7 @@ const ProfileTools=(()=>{
   return `<option value="">${t('extensions_none')}</option>${value&&!sets.some(s=>s.id===value)?`<option value="${esc(value)}" selected>${t('extensions_portable')}</option>`:''}`+sets.map(s=>`<option value="${esc(s.id)}" ${s.id===value?'selected':''}>${esc(s.name)}</option>`).join('');
  }
  function fields(a={}){return `<div class="profile-browser-tools settings-group"><h3>${I('sliders',16)}<span data-i18n="ui_browser_behavior">${t('ui_browser_behavior')}</span></h3><label class="check"><input type="checkbox" name="restore_tabs" ${a.restore_tabs!==false?'checked':''}><span data-i18n="restore_tabs">${t('restore_tabs')}</span></label><div class="grid2"><label class="field"><span data-i18n="extension_set">${t('extension_set')}</span><select name="extension_set">${setOptions(a.extension_set)}</select><button type="button" class="text-button" data-extension-manage>${t('extension_sets')}</button></label><label class="field"><span>${t('profile_icon_text')}</span><input name="icon_text" maxlength="8" value="${esc(a.icon_text||'')}" placeholder="${t('profile_icon_auto')}"><small>${t('profile_icon_hint')}</small></label>${['block_images','block_media','block_fonts','phishing_protection'].map(key=>`<label class="check"><input type="checkbox" name="${key}" ${key==='phishing_protection'?a[key]!==false?'checked':'':a[key]?'checked':''}><span>${t('ops_'+key)}</span></label>`).join('')}<p class="hint span2">${t('ops_phishing_hint')}<br>${t('next_open')}</p></div></div>`;}
- function userAgentFields(a={}){const mode=a.user_agent_mode==='manual'?'manual':'auto';return `<section class="settings-group ua-editor"><h3>${I('monitor',16)}User-Agent</h3><label class="field"><span>${t('ua_mode')}</span><select name="user_agent_mode"><option value="auto" ${mode==='auto'?'selected':''}>${t('ua_auto')}</option><option value="manual" ${mode==='manual'?'selected':''}>${t('ua_manual')}</option></select></label><label class="field"><span>User-Agent</span><textarea name="user_agent" rows="3" maxlength="2048" spellcheck="false" class="mono" ${mode==='auto'?'readonly':''}>${esc(mode==='manual'?a.user_agent||'':'')}</textarea></label><div class="ua-buttons"><button type="button" class="btn small" data-ua-generate>${I('refresh-cw',14)}${t('ua_generate')}</button><button type="button" class="btn small" data-ua-copy>${I('copy',14)}${t('ua_copy')}</button></div><p class="hint" data-ua-status>${t('ua_loading')}</p><p class="hint">${t('ua_compatibility')}</p></section>`;}
+ function userAgentFields(a={}){const mode=a.user_agent_mode==='manual'?'manual':'auto';return `<section class="settings-group ua-editor"><h3>${I('monitor',16)}User-Agent</h3><label class="field"><span>${t('ua_mode')}</span><select name="user_agent_mode"><option value="auto" ${mode==='auto'?'selected':''}>${t('ua_auto')}</option><option value="manual" ${mode==='manual'?'selected':''}>${t('ua_manual')}</option></select></label><label class="field"><span>User-Agent</span><textarea name="user_agent" rows="3" maxlength="2048" spellcheck="false" class="mono" ${mode==='auto'?'readonly':''}>${esc(mode==='manual'?a.user_agent||'':'')}</textarea></label><div class="ua-buttons"><button type="button" class="btn small" data-ua-generate>${I('refresh-cw',14)}${t('ua_generate')}</button><button type="button" class="btn small" data-ua-copy>${I('copy',14)}${t('ua_copy')}</button></div><p class="hint" data-ua-status role="status" aria-live="polite">${t('ua_loading')}</p><p class="hint">${t('ua_compatibility')}</p></section>`;}
  async function copyText(value){
   if(typeof value!=='string'||!value)throw Error(t('ua_unavailable'));
   try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);return;}}catch{}
@@ -16,14 +16,48 @@ const ProfileTools=(()=>{
   if(!copied)throw Error(t('ua_copy_failed'));
  }
  function bindUserAgent(d){
-  const mode=$('[name=user_agent_mode]',d.body),field=$('[name=user_agent]',d.body),status=$('[data-ua-status]',d.body);let identity=null;
-  function render(){field.readOnly=mode.value==='auto';if(identity){status.textContent=identity.available?t('ua_next',{version:identity.browser_version}):I18N.error(identity.error);status.classList.toggle('danger-text',!identity.available);}}
-  async function generate(){identity=await api('GET','/api/browser/user-agent');if(d.closed)return;mode.value='auto';field.value=identity.user_agent||'';render();if(!identity.available)throw Error(I18N.error(identity.error));}
-  mode.onchange=()=>{if(mode.value==='auto'&&identity)field.value=identity.user_agent||'';render();};
-  $('[data-ua-generate]',d.body).onclick=()=>run(generate);
-  $('[data-ua-copy]',d.body).onclick=()=>run(async()=>{const current=await api('GET','/api/browser/user-agent');if(!current.available)throw Error(I18N.error(current.error));if(field.value.trim()!==current.user_agent)throw Error(t('ua_mismatch'));await copyText(field.value.trim());},t('ua_copied'));
-  api('GET','/api/browser/user-agent').then(value=>{if(d.closed)return;identity=value;if(mode.value==='auto')field.value=value.user_agent||'';render();}).catch(error=>{if(!d.closed)status.textContent=I18N.error(error.message);});
+  const mode=$('[name=user_agent_mode]',d.body),field=$('[name=user_agent]',d.body),status=$('[data-ua-status]',d.body);
+  const generateButton=$('[data-ua-generate]',d.body),copyButton=$('[data-ua-copy]',d.body);
+  let identity=null,pending=null,busy=false,feedback='',error='';
+  function render(){
+   if(d.closed)return;
+   field.readOnly=mode.value==='auto';
+   generateButton.disabled=busy;generateButton.setAttribute('aria-busy',String(busy));
+   generateButton.innerHTML=(busy?'<span class="spinner"></span>':I('refresh-cw',14))+t(busy?'ua_generating':'ua_generate');
+   copyButton.disabled=busy||!identity?.available;
+   status.classList.toggle('danger-text',!!error);
+   status.textContent=busy?t('ua_generating'):error|| (identity?t(feedback||'ua_next',{version:identity.browser_version}):t('ua_loading'));
+  }
+  function refresh(explicit=false){
+   if(pending)return pending;
+   busy=true;feedback='';error='';render();
+   pending=(async()=>{
+    try{
+     const current=await api('GET','/api/browser/user-agent');
+     if(d.closed)return;
+     identity=current;
+     if(!current.available){if(mode.value==='auto')field.value='';throw Error(I18N.error(current.error));}
+     const unchanged=field.value.trim()===current.user_agent;
+     if(explicit)mode.value='auto';
+     if(mode.value==='auto')field.value=current.user_agent;
+     if(explicit){
+      feedback=unchanged?'ua_generated_unchanged':'ua_generated';
+      toast(t(feedback,{version:current.browser_version}),'ok',10000);
+     }
+     return current;
+    }catch(exception){
+     if(!d.closed)error=I18N.error(exception.message||String(exception));
+     throw exception;
+    }finally{busy=false;pending=null;render();}
+   })();
+   return pending;
+  }
+  mode.onchange=()=>{feedback='';if(mode.value==='auto'&&identity)field.value=identity.user_agent||'';render();};
+  generateButton.onclick=()=>run(()=>refresh(true));
+  copyButton.onclick=()=>run(async()=>{const current=await api('GET','/api/browser/user-agent');if(d.closed)return;if(!current.available)throw Error(I18N.error(current.error));if(field.value.trim()!==current.user_agent)throw Error(t('ua_mismatch'));await copyText(field.value.trim());},t('ua_copied'));
+  refresh().catch(()=>{});
  }
+
  async function userAgent(username){
   const info=await run(()=>api('GET',toolPath(username,'user_agent')));if(!info)return;
   const d=Dialogs.open({title:'ua_title',icon:'monitor',wide:true,body:`<div class="notice">${esc(t(info.source==='live'?'ua_live':'ua_next',{version:info.browser_version||'—'}))}</div>${!info.available?`<p class="notice warning">${esc(I18N.error(info.error))}</p>`:''}<label class="field"><span>User-Agent</span><textarea readonly class="mono" rows="4" data-ua-value>${esc(info.user_agent||'')}</textarea></label><p class="hint">${t('ua_compatibility')}</p>`,buttons:[{label:'edit_profile',kind:'ghost',onClick:d=>{d.close();Dialogs.editAccount(username);}},{label:'ua_copy',kind:'primary',onClick:async()=>{if(!info.available)throw Error(I18N.error(info.error));await copyText(info.user_agent);toast(t('ua_copied'),'ok');}},{label:'close',kind:'ghost',onClick:d=>d.close()}]});

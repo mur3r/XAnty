@@ -140,7 +140,12 @@ async def api(request):
         result = s.updates
     elif path == '/api/accounts' and method == 'POST':
         result = dict(s.accounts[0], **body)
-        result.update(index=len(s.accounts) + 1, profile_id='qa-new', has_browser=False)
+        number = len(s.accounts) + 1
+        result.update(username=body.get('username') or f'qa_created_{number}',
+                      x_username=body.get('x_username', body.get('username', '')),
+                      index=number, profile_id=f'qa-new-{number}', has_browser=False,
+                      proxy_status='', proxy_ip='', proxy_location={},
+                      has_proxy_rotation=bool(body.get('proxy_rotation_url')))
         s.accounts.append(result)
     elif path in ('/api/accounts/bulk_edit', '/api/accounts/metadata', '/api/accounts/move', '/api/accounts/auto_login'):
         if body.get('metadata', {}).get('notes') == '[QA note error]':
