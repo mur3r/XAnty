@@ -35,11 +35,12 @@ from xgenius.profile_leases import ProfileLease
 from xgenius.extension_sets import ExtensionSetStore
 from xgenius.profile_settings import workspace_settings
 from xgenius.web.workspace_api import WorkspaceApiMixin
+from xgenius.web.adspower_api import AdsPowerApiMixin
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
-class WebApp(WorkspaceApiMixin):
+class WebApp(AdsPowerApiMixin, WorkspaceApiMixin):
     def __init__(self, loop: asyncio.AbstractEventLoop, desktop_mode: bool = False):
         self.loop = loop
         self.desktop_mode = desktop_mode
@@ -364,7 +365,9 @@ class WebApp(WorkspaceApiMixin):
 
     async def api_profile_download(self, request):
         job = self._job(request)
-        if job.status != 'completed' or not job.file_path or not job.file_path.is_file():
+        if job.status != 'completed' or not job.file_path:
+            raise ActionError('Profile package is not ready')
+        if not await asyncio.to_thread(job.file_path.is_file):
             raise ActionError('Profile package is not ready')
         return PackageFileResponse(job.file_path, headers={
             'Content-Type': 'application/octet-stream',
@@ -670,6 +673,8 @@ class WebApp(WorkspaceApiMixin):
             web.get("/api/jobs/{job_id}", self.api_job),
             web.post("/api/jobs/{job_id}/cancel", self.api_job_cancel),
             web.get("/api/jobs/{job_id}/report", self.api_job_report),
+            web.post("/api/jobs/{job_id}/open-folder", self.api_adspower_open_folder),
+            web.post("/api/profiles/export/adspower", self.api_adspower_export),
             web.post("/api/profiles/export", self.api_profile_export),
             web.post("/api/profiles/import", self.api_profile_import),
             web.get("/api/profiles/download/{job_id}", self.api_profile_download),

@@ -66,7 +66,10 @@ class JobManager:
         async def run():
             try:
                 result = await worker(job)
-                job.update(result=result, status='cancelled' if job.cancelled() else 'completed', phase='finished')
+                # A published AdsPower file is a committed result even when a
+                # cancellation request raced with the worker's return.
+                published = job.kind == 'adspower' and isinstance(result, dict) and bool(result.get('saved_path'))
+                job.update(result=result, status='cancelled' if job.cancelled() and not published else 'completed', phase='finished')
             except asyncio.CancelledError:
                 job.update(status='cancelled', phase='finished')
             except Exception as exc:

@@ -561,6 +561,7 @@ http_api_error|Dolphin API вернул HTTP {status}.|Dolphin API returned HTTP
   });
   function error(value) {
     const text=String(value);
+      if(text.startsWith('ads_')&&messages[text])return t(text);
     const ipHttp=text.match(/^IP check returned HTTP (\d+) through the proxy\./);
     if(ipHttp)return t('proxy_ip_http',{code:ipHttp[1]});
     if(text.startsWith('Profile package integrity '))return t('package_damaged');
@@ -775,6 +776,56 @@ choose_folder|Выбрать папку|Choose folder|Вибрати папку
 export_directory_manual|В браузерной версии укажите полный путь вручную. В приложении доступен выбор папки Windows.|Enter the full path in browser mode. The desktop app provides the Windows folder picker.|У браузерній версії вкажіть повний шлях вручну. У застосунку доступний вибір папки Windows.
 export_saved_to|Файл передачи сохранён:|Transfer file saved to:|Файл передачі збережено:
 saving_export|Сохранение файла в выбранную папку|Saving to the selected folder|Збереження файлу у вибрану папку
+`;
+ for(const line of rows.trim().split('\n')){const [key,...values]=line.split('|');I18N.messages[key]=values;}
+}
+
+{
+ const rows=`
+ads_title|Экспорт в AdsPower|Export to AdsPower|Експорт до AdsPower
+ads_intro|Локальный TXT по официальному шаблону AdsPower. Профили XAnty сохраняются без изменений; запуск браузера не требуется.|Local TXT using the official AdsPower template. XAnty profiles stay unchanged; no browser launch is required.|Локальний TXT за офіційним шаблоном AdsPower. Профілі XAnty зберігаються без змін; запуск браузера не потрібен.
+ads_scope|Какие профили экспортировать|Profiles to export|Які профілі експортувати
+ads_scope_selected|Выделенные профили|Selected profiles|Виділені профілі
+ads_scope_all|Все профили|All profiles|Усі профілі
+ads_scope_folder|Профили из папки|Profiles from a folder|Профілі з папки
+ads_select_all|Выбрать весь список|Select entire list|Вибрати весь список
+ads_selected_count|Выбрано профилей: {n}|Selected profiles: {n}|Вибрано профілів: {n}
+ads_parameters|Экспортируемые параметры|Parameters to export|Параметри для експорту
+ads_tabs|Сохранённые вкладки (до 10)|Saved tabs (up to 10)|Збережені вкладки (до 10)
+ads_resolution|Размер окна → разрешение|Window size → resolution|Розмір вікна → роздільність
+ads_resolution_hint|Поле resolution получает сохранённую ширину и высоту окна XAnty. Размер окна не всегда совпадает с разрешением экрана. Прокси без указанного протокола экспортируется как HTTP — проверьте его тип. Без выбранного прокси AdsPower использует прямое соединение (noproxy).|The resolution field uses XAnty's saved window width and height. Window size may differ from screen resolution. Proxies without an explicit protocol export as HTTP; verify their type. Without proxy export, AdsPower uses a direct connection (noproxy).|Поле resolution отримує збережені ширину й висоту вікна XAnty. Розмір вікна може відрізнятися від роздільності екрана. Проксі без явного протоколу експортується як HTTP — перевірте тип. Без експорту проксі AdsPower використовує пряме з’єднання (noproxy).
+ads_limitations|TXT AdsPower не поддерживает язык, часовой пояс, папки, теги, расширения, политики браузера и прочие внутренние настройки XAnty. Настройте их в AdsPower отдельно.|AdsPower TXT does not support language, timezone, folders, tags, extensions, browser policies or other internal XAnty settings. Configure these separately in AdsPower.|TXT AdsPower не підтримує мову, часовий пояс, папки, теги, розширення, політики браузера та інші внутрішні налаштування XAnty. Налаштуйте їх в AdsPower окремо.
+ads_auth|Данные авторизации, cookies и поля паролей/токенов аккаунтов исключены. Войдите в сайты в AdsPower заново или отдельно используйте официальный поддерживаемый способ миграции.|Authorization data, cookies and account password/token fields are excluded. Sign in again in AdsPower or separately use an officially supported migration method.|Дані авторизації, cookies та поля паролів/токенів акаунтів виключено. Увійдіть у сайти в AdsPower повторно або окремо скористайтеся офіційним підтримуваним способом міграції.
+ads_sensitive|Выбранные реквизиты прокси, ссылки ротации, заметки и адреса вкладок попадают в TXT; они сами могут содержать секреты. Выберите только нужные поля и доверенную папку. XAnty никуда не отправляет содержимое.|Selected proxy credentials, rotation links, notes and tab URLs enter the TXT; they may themselves contain secrets. Select only needed fields and a trusted folder. XAnty does not send the contents anywhere.|Вибрані реквізити проксі, посилання ротації, нотатки й адреси вкладок потрапляють у TXT; вони самі можуть містити секрети. Виберіть потрібні поля та довірену папку. XAnty нікуди не надсилає вміст.
+ads_directory|Папка для TXT-файла|TXT file folder|Папка для TXT-файлу
+ads_start|Экспортировать|Export|Експортувати
+ads_open_folder|Открыть папку с файлом|Open file folder|Відкрити папку з файлом
+ads_invalid_fields|Выберите хотя бы один поддерживаемый параметр экспорта.|Choose at least one supported export parameter.|Виберіть хоча б один підтримуваний параметр експорту.
+ads_invalid_selection|Выбранные профили или папка недоступны. Обновите список.|Selected profiles or folder are unavailable. Refresh the list.|Вибрані профілі або папка недоступні. Оновіть список.
+ads_choose_directory|Выберите существующую папку для TXT-файла.|Choose an existing folder for the TXT file.|Виберіть наявну папку для TXT-файлу.
+ads_no_profiles|Нет выбранных профилей для экспорта.|No profiles selected for export.|Не вибрано профілів для експорту.
+ads_invalid_profile|Некорректная запись профиля.|Invalid profile record.|Некоректний запис профілю.
+ads_invalid_value|Параметр содержит некорректные данные или управляющие символы.|A parameter contains invalid data or control characters.|Параметр містить некоректні дані або керівні символи.
+ads_invalid_name|Некорректное имя профиля или управляющие символы в имени.|Invalid profile name or control characters in the name.|Некоректна назва профілю або керівні символи в назві.
+ads_invalid_proxy|Некорректный прокси. Профиль пропущен, чтобы не заменять прокси прямым соединением.|Invalid proxy. Profile skipped to avoid replacing the proxy with a direct connection.|Некоректний проксі. Профіль пропущено, щоб не замінювати проксі прямим з’єднанням.
+ads_proxy_credentials|Двоеточие в логине или пароле прокси нельзя однозначно представить в TXT AdsPower. Профиль пропущен.|A colon in the proxy username or password cannot be represented unambiguously in AdsPower TXT. Profile skipped.|Двокрапку в логіні або паролі проксі неможливо однозначно подати в TXT AdsPower. Профіль пропущено.
+ads_invalid_rotation|Некорректный URL ротации прокси.|Invalid proxy rotation URL.|Некоректний URL ротації проксі.
+ads_rotation_omitted|URL ротации пропущен: прокси не экспортируется.|Rotation URL omitted because the proxy is not exported.|URL ротації пропущено: проксі не експортується.
+ads_invalid_resolution|Некорректная ширина или высота окна.|Invalid window width or height.|Некоректна ширина або висота вікна.
+ads_name_truncated|Название сокращено до лимита AdsPower: 100 символов.|Name shortened to AdsPower's 100-character limit.|Назву скорочено до обмеження AdsPower: 100 символів.
+ads_tabs_truncated|Экспортированы первые 10 сохранённых вкладок — лимит AdsPower.|Exported the first 10 saved tabs, the AdsPower limit.|Експортовано перші 10 збережених вкладок — обмеження AdsPower.
+ads_tabs_unavailable|Снимок вкладок отсутствует в допустимом формате или недоступен; вкладки пропущены.|Saved tabs could not be read in a valid format; tabs omitted.|Знімок вкладок недоступний у припустимому форматі; вкладки пропущено.
+ads_notes_flattened|Переносы строк и табуляция в заметках заменены пробелами для TXT.|Line breaks and tabs in notes replaced with spaces for TXT.|Переноси рядків і табуляцію в нотатках замінено пробілами для TXT.
+ads_ua_generated|UA сформирован существующим генератором XAnty по версии выбранного Chromium без его запуска.|UA generated by the existing XAnty generator from the selected Chromium version without launching it.|UA сформовано наявним генератором XAnty за версією вибраного Chromium без його запуску.
+ads_ua_unavailable|User-Agent не сохранён, и версию Chromium определить не удалось. Поле пропущено; AdsPower выберет UA при импорте.|No stored User-Agent and the Chromium version could not be determined. Field omitted; AdsPower will select a UA during import.|User-Agent не збережено, а версію Chromium визначити не вдалося. Поле пропущено; AdsPower вибере UA під час імпорту.
+ads_proxy_assumed_http|У прокси не указан протокол; экспортирован HTTP. Проверьте тип перед импортом.|Proxy protocol is unspecified; exported as HTTP. Verify the type before import.|Протокол проксі не вказано; експортовано HTTP. Перевірте тип перед імпортом.
+ads_unsupported|Часть настроек XAnty не поддерживается TXT AdsPower: язык, часовой пояс, папка, теги, расширения, политики и внутренние параметры.|Some XAnty settings are unsupported by AdsPower TXT: language, timezone, folder, tags, extensions, policies and internal parameters.|Частина налаштувань XAnty не підтримується TXT AdsPower: мова, часовий пояс, папка, теги, розширення, політики та внутрішні параметри.
+ads_write_failed|Не удалось сохранить TXT. Проверьте права доступа и свободное место. Частичный файл не опубликован.|Could not save TXT. Check permissions and free space. No partial file was published.|Не вдалося зберегти TXT. Перевірте права доступу та вільне місце. Частковий файл не опубліковано.
+ads_file_exists|Файл с таким именем уже существует. Существующий файл сохранён.|A file with this name already exists. The existing file was preserved.|Файл із такою назвою вже існує. Наявний файл збережено.
+ads_file_unavailable|Файл экспорта ещё не готов или недоступен.|Export file is not ready or is unavailable.|Файл експорту ще не готовий або недоступний.
+ads_folder_windows|Открытие папки доступно в Windows.|Opening the folder is available on Windows.|Відкриття папки доступне у Windows.
+ads_open_failed|Не удалось открыть папку. Скопируйте путь к файлу из отчёта.|Could not open folder. Copy the file path from the report.|Не вдалося відкрити папку. Скопіюйте шлях до файлу зі звіту.
+prepared|Подготовлен|Prepared|Підготовлено
 `;
  for(const line of rows.trim().split('\n')){const [key,...values]=line.split('|');I18N.messages[key]=values;}
 }
