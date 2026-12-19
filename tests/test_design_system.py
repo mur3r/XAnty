@@ -52,8 +52,22 @@ class DesignSystemTests(unittest.TestCase):
                     shutil.copyfile(path, temporary / path.name)
             with patch.object(module, 'STATIC', temporary):
                 html = module.build().read_text(encoding='utf-8')
-            self.assertIn('--color-bg: #0C0A14', html)
+            self.assertIn((STATIC / 'design-system.css').read_text(encoding='utf-8'), html)
             self.assertNotRegex(html, r'<link rel="stylesheet"')
         self.assertLess((STATIC / 'index.html').read_text(encoding='utf-8').index('style.css'),
                         (STATIC / 'index.html').read_text(encoding='utf-8').index('design-system.css'))
+
+    def test_local_variable_fonts_and_artwork_ship_with_their_references(self):
+        html = (STATIC / 'index.html').read_text(encoding='utf-8')
+        css = (STATIC / 'design-system.css').read_text(encoding='utf-8')
+        self.assertIn("--font-sans: 'Inter Variable'", css)
+        self.assertIn("--font-display: 'Inter Variable'", css)
+        for subset in ('latin', 'cyrillic'):
+            path = f'assets/inter/inter-{subset}-wght-normal.woff2'
+            self.assertIn(f'href="{path}" as="font"', html)
+            self.assertIn(f'url({path})', css)
+            self.assertEqual((STATIC / path).read_bytes()[:4], b'wOF2')
+        self.assertIn('SIL OPEN FONT LICENSE', (STATIC / 'assets/inter/OFL.txt').read_text(encoding='utf-8').upper())
+        self.assertTrue((STATIC / 'assets/ribbons.svg').is_file())
+        self.assertNotRegex(css, r'url\(\s*["\x27]?https?://')
 

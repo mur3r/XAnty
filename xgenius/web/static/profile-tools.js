@@ -62,7 +62,15 @@ const ProfileTools=(()=>{
   const info=await run(()=>api('GET',toolPath(username,'user_agent')));if(!info)return;
   const d=Dialogs.open({title:'ua_title',icon:'monitor',wide:true,body:`<div class="notice">${esc(t(info.source==='live'?'ua_live':'ua_next',{version:info.browser_version||'—'}))}</div>${!info.available?`<p class="notice warning">${esc(I18N.error(info.error))}</p>`:''}<label class="field"><span>User-Agent</span><textarea readonly class="mono" rows="4" data-ua-value>${esc(info.user_agent||'')}</textarea></label><p class="hint">${t('ua_compatibility')}</p>`,buttons:[{label:'edit_profile',kind:'ghost',onClick:d=>{d.close();Dialogs.editAccount(username);}},{label:'ua_copy',kind:'primary',onClick:async()=>{if(!info.available)throw Error(I18N.error(info.error));await copyText(info.user_agent);toast(t('ua_copied'),'ok');}},{label:'close',kind:'ghost',onClick:d=>d.close()}]});
  }
- const copyUserAgent=username=>run(async()=>{const info=await api('GET',toolPath(username,'user_agent'));if(!info.available)throw Error(I18N.error(info.error));await copyText(info.user_agent);},t('ua_copied'));
+ const copyUserAgent=username=>run(async()=>{const info=await api('GET',toolPath(username,'user_agent'));if(!info.available)throw Error(I18N.error(info.error));await copyText(info.user_agent);
+  const row=$$('#rows tr[data-u]').find(el=>el.dataset.u===username);
+  const button=row?.querySelector('.ua-quick-copy');
+  if(!button)return;
+  button.classList.add('copied');
+  button.innerHTML='UA '+I('check',11);
+  clearTimeout(button.copyTimer);
+  button.copyTimer=setTimeout(()=>{button.classList.remove('copied');button.innerHTML='UA '+I('copy',11);},1400);
+ },t('ua_copied'));
  async function settings(){
   const prefs=await run(()=>api('GET','/api/preferences'));if(!prefs)return;
   let editor;const d=Dialogs.open({title:'browser_tools_settings',icon:'sliders',wide:true,onClose:()=>Appearance.apply(S.preferences),body:`<form>${Appearance.fields(prefs)}<label class="check"><input type="checkbox" name="session_autosave" ${prefs.session_autosave?'checked':''}><span>${t('session_autosave')}</span></label><label class="field"><span>${t('autosave_seconds')}</span><input type="number" name="autosave_seconds" min="30" max="3600" step="1" required value="${prefs.autosave_seconds||60}"><small>${t('autosave_hint')}</small></label><button type="button" class="btn full" data-extension-manage>${t('extension_sets')}</button><section class="settings-group"><h3>${I('download',16)}<span data-i18n="updates">${t('updates')}</span></h3><button type="button" class="btn full" data-update-open data-i18n="updates">${t('updates')}</button><button type="button" class="btn full" data-update-history data-i18n="release_history">${t('release_history')}</button></section></form>`,buttons:[{label:'cancel',kind:'ghost',onClick:d=>d.close()},{label:'save',kind:'primary',onClick:async d=>{

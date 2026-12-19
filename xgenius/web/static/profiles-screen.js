@@ -18,7 +18,9 @@ const ProfilesScreen=(()=>{
   const name=account.profile_name||account.username||'',words=name.trim().split(/[\s._-]+/).filter(Boolean);
   const initials=account.icon_text||((words.length>1?Array.from(words[0])[0]+Array.from(words[1])[0]:Array.from(words[0]||'?').slice(0,2).join('')).toLocaleUpperCase(I18N.language));
   let hash=0;for(const c of account.profile_id||account.username||name)hash=(hash*31+c.codePointAt(0))>>>0;
-  return `<span class="profile-avatar avatar-tone-${hash%3} ${Array.from(initials).length>3?'avatar-long':''}" aria-hidden="true">${esc(initials)}</span>`;
+  const ring=account.has_browser||account.opening||account.closing
+   ? '<svg class="profile-ring" width="44" height="44" viewBox="0 0 44 44" fill="none"><rect x="1" y="1" width="42" height="42" rx="14" pathLength="100"/></svg>' : '';
+  return `<span class="profile-avatar avatar-tone-${hash%3} ${Array.from(initials).length>3?'avatar-long':''}" aria-hidden="true">${esc(initials)}${ring}</span>`;
  }
  function pageIndex(value,total,size){return Math.max(0,Math.min(Math.max(0,Math.ceil(total/size)-1),Math.floor(Number(value)||1)-1));}
  function syncControls(filtered){
@@ -36,7 +38,11 @@ const ProfilesScreen=(()=>{
  function beforeRender(){
   const wrap=$('#view-profiles .table-wrap'),open=$('#rows .row-options[open]');
   const focused=document.activeElement,owner=focused?.closest?.('[data-u]');
-  return {top:wrap?.scrollTop||0,left:wrap?.scrollLeft||0,open:open?.closest('[data-u]')?.dataset.u,
+  // Remember just the pending operations on the visible page. Repeated state
+  // notifications must not replay the completion animation on every row.
+  const pending=new Set($$('#rows tr[data-browser=busy]').map(row=>row.dataset.u));
+  const checking=new Set($$('#rows .proxy-cell[aria-busy=true]').map(cell=>cell.closest('tr').dataset.u));
+  return {pending,checking,top:wrap?.scrollTop||0,left:wrap?.scrollLeft||0,open:open?.closest('[data-u]')?.dataset.u,
    focused:owner?.dataset.u,action:focused?.dataset?.act,summary:focused?.tagName==='SUMMARY',
    control:['[data-note]','[data-rename]','[data-chk]','[data-profile-status]'].find(selector=>focused?.matches?.(selector))};
  }
@@ -49,6 +55,12 @@ const ProfilesScreen=(()=>{
  }
  function afterRender(context,resetScroll=false){
   const wrap=$('#view-profiles .table-wrap');if(wrap){wrap.scrollTop=resetScroll?0:context.top;wrap.scrollLeft=context.left;}
+  if(context.pending?.size||context.checking?.size){
+   for(const row of $$('#rows tr[data-u]')){
+    if(context.pending?.has(row.dataset.u)&&row.dataset.browser==='running')row.classList.add('browser-ready');
+    if(context.checking?.has(row.dataset.u))$('.proxy-check.ok',row)?.classList.add('confirmed');
+   }
+  }
   if(context.open||context.focused){
    const rows=$$('#rows tr[data-u]');
    const opened=rows.find(row=>row.dataset.u===context.open);

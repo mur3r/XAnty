@@ -1,9 +1,11 @@
 'use strict';
 const Appearance=(()=>{
  const defaults={
-  dark:{accent:'#9165F7',background:'#0C0A14',sidebar:'#171225',surface:'#241C38',text:'#F4F0FF',muted:'#A59BB9'},
-  light:{accent:'#673BC9',background:'#F7F5FC',sidebar:'#F0EBF8',surface:'#FFFFFF',text:'#241A35',muted:'#695B7B'}
+  dark:{accent:'#967EF7',background:'#0C0D14',sidebar:'#14151F',surface:'#191B27',text:'#F6F7FF',muted:'#A1A9C2'},
+  light:{accent:'#6444C7',background:'#F0F2F9',sidebar:'#F9FAFF',surface:'#FFFFFF',text:'#181931',muted:'#636B83'}
  };
+ const levels=['minimal','standard','full'];
+ const effectLevel=value=>levels.includes(value)?value:'standard';
  const presets=[
   {id:'amethyst',dark:defaults.dark,light:defaults.light},
   {id:'ocean',
@@ -49,19 +51,27 @@ const Appearance=(()=>{
  function apply(preferences={}){
   const root=document.documentElement,theme=preferences.theme==='light'?'light':'dark';
   root.dataset.theme=theme;
+  root.dataset.effects=effectLevel(preferences.effects);
   for(const key of overridden)root.style.removeProperty(key);
-  const custom=preferences.custom_colors?.[theme];
-  if(custom&&keys.some(key=>valid(custom[key])))for(const [key,value] of Object.entries(properties(palette(theme,preferences.custom_colors))))root.style.setProperty(key,value);
-  document.dispatchEvent(new CustomEvent('appearancechange',{detail:preferences}));
+  const colors=palette(theme,preferences.custom_colors);
+  if(keys.some(key=>colors[key]!==defaults[theme][key]))for(const [key,value] of Object.entries(properties(colors)))root.style.setProperty(key,value);
+  document.dispatchEvent(new CustomEvent('appearancechange',{detail:{...preferences,effects:root.dataset.effects}}));
  }
  function selectedPreset(theme,colors){const current=palette(theme,colors);return presets.find(p=>keys.every(key=>p[theme][key]===current[key]));}
  function miniature(p,mode){return `<span class="appearance-miniature" data-preview-mode="${mode}" aria-hidden="true" style="--preset-bg:${p.background};--preset-side:${p.sidebar};--preset-surface:${p.surface};--preset-accent:${p.accent};--preset-text:${p.text};--preset-muted:${p.muted}"><span class="appearance-mini-rail"><i></i><i></i><i></i></span><span class="appearance-mini-workspace"><span class="appearance-mini-header"><i></i><b></b></span><span class="appearance-mini-row"><i></i><span></span><b></b></span><span class="appearance-mini-row"><i></i><span></span><b></b></span></span></span>`;}
  function fields(preferences){
   const theme=preferences.theme==='light'?'light':'dark',colors=palette(theme,preferences.custom_colors),selected=selectedPreset(theme,preferences.custom_colors);
-  return `<section class="settings-group appearance-settings" data-appearance-mode="${theme}"><h3>${I('sun',16)}<span>${t('appearance_title')}</span></h3><p class="hint appearance-intro">${t('appearance_presets_hint')}</p><label class="field"><span>${t('appearance_mode')}</span><select name="appearance_theme"><option value="dark" ${theme==='dark'?'selected':''}>${t('appearance_dark')}</option><option value="light" ${theme==='light'?'selected':''}>${t('appearance_light')}</option></select></label><div class="appearance-presets" role="group" aria-label="${t('appearance_presets')}">${presets.map(p=>`<button type="button" class="appearance-preset" data-appearance-preset="${p.id}" aria-pressed="${selected?.id===p.id}">${miniature(p.dark,'dark')}${miniature(p.light,'light')}<span class="appearance-preset-label"><span>${t('appearance_preset_'+p.id)}</span><span class="appearance-preset-check" aria-hidden="true">${I('check',13)}</span></span></button>`).join('')}</div><p class="appearance-selection" data-preset-status role="status" aria-live="polite">${selected?t('appearance_selected',{name:t('appearance_preset_'+selected.id)}):t('appearance_custom_selected')}</p><details class="appearance-custom" ${selected?'':'open'}><summary>${t('appearance_customize')}</summary><div class="appearance-colors">${keys.map(key=>`<label class="appearance-color"><span>${t('appearance_'+key)}</span><input type="color" name="color_${key}" data-color-key="${key}" value="${colors[key]}" aria-label="${t('appearance_'+key)}"><output data-color-value="${key}">${colors[key]}</output></label>`).join('')}</div><button type="button" class="btn small" data-colors-reset>${t('appearance_reset')}</button></details><p class="hint">${t('appearance_preview')}</p></section>`;
+  const effects=effectLevel(preferences.effects);
+  return `<section class="settings-group appearance-settings" data-appearance-mode="${theme}"><h3>${I('sun',16)}<span>${t('appearance_title')}</span></h3><p class="hint appearance-intro">${t('appearance_presets_hint')}</p>
+   <div class="grid2">
+    <label class="field"><span>${t('appearance_mode')}</span><select name="appearance_theme"><option value="dark" ${theme==='dark'?'selected':''}>${t('appearance_dark')}</option><option value="light" ${theme==='light'?'selected':''}>${t('appearance_light')}</option></select></label>
+    <label class="field"><span>${t('appearance_effects')}</span><select name="appearance_effects">${levels.map(level=>`<option value="${level}" ${effects===level?'selected':''}>${t('appearance_effects_'+level)}</option>`).join('')}</select></label>
+   </div>
+   <div class="appearance-presets" role="group" aria-label="${t('appearance_presets')}">${presets.map(p=>`<button type="button" class="appearance-preset" data-appearance-preset="${p.id}" aria-pressed="${selected?.id===p.id}">${miniature(p.dark,'dark')}${miniature(p.light,'light')}<span class="appearance-preset-label"><span>${t('appearance_preset_'+p.id)}</span><span class="appearance-preset-check" aria-hidden="true">${I('check',13)}</span></span></button>`).join('')}</div><p class="appearance-selection" data-preset-status role="status" aria-live="polite">${selected?t('appearance_selected',{name:t('appearance_preset_'+selected.id)}):t('appearance_custom_selected')}</p><details class="appearance-custom" ${selected?'':'open'}><summary>${t('appearance_customize')}</summary><div class="appearance-colors">${keys.map(key=>`<label class="appearance-color"><span>${t('appearance_'+key)}</span><input type="color" name="color_${key}" data-color-key="${key}" value="${colors[key]}" aria-label="${t('appearance_'+key)}"><output data-color-value="${key}">${colors[key]}</output></label>`).join('')}</div><button type="button" class="btn small" data-colors-reset>${t('appearance_reset')}</button></details><p class="hint">${t('appearance_preview')}</p></section>`;
  }
  function bind(dialog,preferences){
   const draft=JSON.parse(JSON.stringify(preferences.custom_colors||{})),root=dialog.body,themeInput=root.querySelector('[name=appearance_theme]');
+  const effectsInput=root.querySelector('[name=appearance_effects]');
   const buttons=[...root.querySelectorAll('[data-appearance-preset]')];
   const refresh=()=>{
    const theme=themeInput.value,colors=palette(theme,draft),selected=selectedPreset(theme,draft);
@@ -70,16 +80,18 @@ const Appearance=(()=>{
    for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.appearancePreset===selected?.id));
    root.querySelector('[data-preset-status]').textContent=selected?t('appearance_selected',{name:t('appearance_preset_'+selected.id)}):t('appearance_custom_selected');
   };
-  const preview=()=>apply({...preferences,theme:themeInput.value,custom_colors:draft});
+  const values=()=>({theme:themeInput.value,effects:effectLevel(effectsInput.value),custom_colors:draft});
+  const preview=()=>apply({...preferences,...values()});
   for(const button of buttons)button.onclick=()=>{
    const preset=presets.find(p=>p.id===button.dataset.appearancePreset);if(!preset)return;
    draft.dark={...preset.dark};draft.light={...preset.light};refresh();preview();
   };
   themeInput.onchange=()=>{refresh();preview();};
+  effectsInput.onchange=preview;
   for(const key of keys)root.querySelector(`[data-color-key="${key}"]`).oninput=event=>{const color=event.target.value;if(!valid(color))return;draft[themeInput.value]||={};draft[themeInput.value][key]=color.toUpperCase();refresh();preview();};
   root.querySelector('[data-colors-reset]').onclick=()=>{delete draft[themeInput.value];refresh();preview();};
   refresh();
-  return {values:()=>({theme:themeInput.value,custom_colors:draft})};
+  return {values};
  }
  return {apply,fields,bind,palette,foreground};
 })();

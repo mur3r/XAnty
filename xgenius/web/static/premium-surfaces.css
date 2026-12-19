@@ -1,8 +1,13 @@
 /* Stage 3: secondary screens and dialogs, using the existing theme tokens. */
 .premium-dialog { overflow: hidden; width: 640px; max-width: 100%; border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--bg); box-shadow: var(--shadow-popover); }
 .premium-dialog.wide { width: 1000px; }
-.modal-overlay { padding: var(--space-6); background: var(--color-overlay); backdrop-filter: none; }
-.premium-dialog .modal-head { flex-shrink: 0; gap: var(--space-3); padding: var(--space-5) var(--space-6); background: var(--surface); border-bottom: 1px solid var(--line-soft); }
+.modal-overlay { padding: var(--space-6); background: var(--color-overlay); }
+:root:not([data-effects=minimal]) .modal-overlay:not(.release-screen) { backdrop-filter: blur(7px) saturate(.82); }
+.premium-dialog .modal-head {
+  flex-shrink: 0; gap: var(--space-3); padding: var(--space-5) var(--space-6);
+  background: linear-gradient(115deg,var(--accent-soft),transparent 62%), var(--finish), var(--surface);
+  border-bottom: 1px solid var(--line-soft);
+}
 .premium-dialog .modal-head h2 { font-size: 17px; letter-spacing: -.025em; }
 .dialog-icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; flex-shrink: 0; color: var(--color-accent-ink); background: var(--accent-soft); border: 1px solid var(--color-accent-border); border-radius: var(--radius-md); }
 .premium-dialog .modal-head > .icon-button { margin-left: auto; }
@@ -210,6 +215,15 @@
 .toast > .toast-close { position: static; width: 26px; height: 26px; font-size: 16px; }
 .toast > .text-button { grid-column: 2; justify-self: start; color: var(--color-accent-ink); white-space: normal; }
 .toast > span:not(.toast-icon) { min-width: 0; overflow-wrap: anywhere; }
+/* Float only transient surfaces above the workspace. Keep opaque fallbacks. */
+@supports (backdrop-filter: blur(1px)) and (background: color-mix(in srgb, currentColor, transparent)) {
+  :root:not([data-effects=minimal]) :is(.profiles-view .context-menu,.toast) {
+    backdrop-filter: var(--surface-blur);
+    background: var(--finish), color-mix(in srgb, var(--surface) 91%, transparent);
+  }
+}
+.premium-dialog .modal-foot .btn.ghost { color: var(--text-2); }
+.premium-dialog .modal-foot .btn.ghost:hover { color: var(--text); background: var(--hover); border-color: var(--edge); }
 .logpanel .log-head { min-height: 42px; gap: var(--space-2); }
 .logpanel .logs { background: var(--bg); line-height: 1.8; padding: var(--space-3) var(--space-4); }
 .logpanel .log-line { padding: 2px 0; border-bottom: 1px solid var(--line-soft); }

@@ -1,5 +1,152 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>XAnty</title>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>XAnty</title>
 <style>
-:root{font:15px/1.6 'Segoe UI',sans-serif;color-scheme:dark;background:#101014;color:#efeff5}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:32px}.card{width:min(100%,460px);text-align:center}.logo{height:112px;width:112px;object-fit:contain;border-radius:22px;background:#2600db}h1{font-size:28px;margin:18px 0 8px}p{color:#b9b9c9;margin:8px 0}small{display:block;color:#9292a5;margin-top:22px}.spinner{display:block;width:24px;height:24px;margin:26px auto;border:2px solid #383844;border-top-color:#a46bff;border-radius:50%;animation:spin .8s linear infinite}.error-text{white-space:pre-wrap;overflow-wrap:anywhere;color:#ff858c;text-align:left;padding:16px;background:#22222d;border-radius:8px}button{font:inherit;border:0;border-radius:7px;color:white;background:#9253ed;padding:9px 22px;cursor:pointer;margin-top:20px}.error-only{display:none}body.error .loading-only{display:none}body.error .error-only{display:block}body.error button{display:inline-block}@keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
-</style></head><body class="{{MODE}}"><main class="card"><img class="logo" src="data:image/png;base64,{{LOGO}}" alt=""><h1>XAnty</h1><div class="loading-only"><p id="startup-status">Загружаем профили и настройки…</p><span class="spinner" aria-label="Загрузка"></span><small id="elapsed" role="status">Окно можно перемещать или закрыть во время загрузки.</small></div><div class="error-only"><p>Не удалось запустить XAnty</p><p class="error-text">{{ERROR}}</p><small>Проверьте рабочую папку и доступ к файлам. Подробности сохранены в журнале запуска.</small><button onclick="window.pywebview?.api?.close()">Закрыть</button></div></main><script>const start=Date.now();setInterval(()=>{const seconds=Math.floor((Date.now()-start)/1000);if(seconds>=10)document.getElementById('elapsed').textContent=`Подготовка занимает больше времени: ${seconds} с. Окно остаётся доступным.`;},1000);</script><script>{{DESKTOP_SHORTCUTS}}</script></body></html>
+  :root {
+    color-scheme: dark;
+    font: 15px/1.5 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    color: #f6f7ff;
+    background: #0c0d14;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 28px;
+    background:
+      radial-gradient(ellipse 46% 48% at 50% 38%, #8366f529, transparent),
+      radial-gradient(ellipse 58% 58% at 90% -12%, #6955d51a, transparent);
+  }
+  .waves {
+    position: fixed;
+    inset: 13% 0 auto;
+    width: 100%;
+    height: 54%;
+    pointer-events: none;
+    fill: none;
+    stroke-width: .85;
+    mask-image: linear-gradient(90deg, #000 6%, transparent 44% 56%, #000 94%);
+  }
+  .waves g { transform-origin: center; animation: drift 8s ease-in-out infinite alternate; }
+  .waves g + g { animation-direction: alternate-reverse; }
+  @keyframes drift {
+    from { transform: translateY(-2%) scale(1.01); }
+    to { transform: translateY(3%) scale(1.09); }
+  }
+  main { position: relative; width: min(100%, 460px); min-width: 0; text-align: center; }
+  .logo {
+    display: block;
+    width: 112px;
+    height: 112px;
+    margin: auto;
+    object-fit: contain;
+    border-radius: 22px;
+    background: #2600db;
+    box-shadow: 0 0 0 1px #b39cff45, 0 10px 32px #0704206b, 0 0 70px #9266ff38;
+  }
+  h1 {
+    font: 650 32px/1.2 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+    letter-spacing: -.045em;
+    margin: 22px 0 12px;
+  }
+  p { margin: 0; color: #c1c6da; overflow-wrap: anywhere; }
+  small { display: block; margin: 18px auto 0; color: #a1a9c2; font-variant-numeric: tabular-nums; }
+  .progress {
+    width: min(208px, 100%);
+    height: 3px;
+    margin: 22px auto;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #34314f;
+  }
+  .progress::before {
+    content: '';
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, #967ef7 33%, #e2dbff, #967ef7 67%, transparent);
+    animation: sweep 1.7s ease-in-out infinite alternate;
+  }
+  @keyframes sweep { from { transform: translateX(-65%); } to { transform: translateX(65%); } }
+  .loading .error-only, .error .loading-only { display: none; }
+  .error .waves { opacity: .5; }
+  .error .waves g { animation: none; }
+  .error-text {
+    margin-top: 18px;
+    padding: 14px 18px;
+    color: #ffacbc;
+    background: #211821;
+    border: 1px solid #ff8c9f33;
+    border-radius: 12px;
+    text-align: left;
+    white-space: pre-wrap;
+    max-height: 24vh;
+    overflow: auto;
+  }
+  button {
+    margin-top: 22px;
+    padding: 9px 22px;
+    font: 600 14px/1.4 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    border: 1px solid #b19afe66;
+    border-radius: 9px;
+    color: #fff;
+    background: linear-gradient(160deg, #7456dc, #553ab5);
+    box-shadow: inset 0 1px #ffffff30, 0 3px 14px #39238644;
+    cursor: pointer;
+  }
+  button:hover { border-color: #c5b5ff; }
+  button:active { box-shadow: inset 0 2px 5px #210f7459; }
+  button:focus-visible { outline: 2px solid #c5b5ff; outline-offset: 4px; }
+  @media (prefers-reduced-motion: reduce) {
+    .waves g, .progress::before { animation: none; }
+  }
+</style>
+</head>
+<body class="{{MODE}}">
+  <svg class="waves" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true">
+    <g stroke="#a892ff" opacity=".36"></g>
+    <g stroke="#7488fa" opacity=".23"></g>
+  </svg>
+  <main>
+    <img class="logo" src="data:image/png;base64,{{LOGO}}" alt="">
+    <h1>XAnty</h1>
+    <div class="loading-only">
+      <p id="startup-status" role="status">Загружаем профили и настройки…</p>
+      <div class="progress" aria-hidden="true"></div>
+      <small id="elapsed">Окно можно перемещать или закрыть во время загрузки.</small>
+    </div>
+    <div class="error-only">
+      <p>Не удалось запустить XAnty</p>
+      <p class="error-text" role="alert">{{ERROR}}</p>
+      <small>Проверьте рабочую папку и доступ к файлам. Подробности сохранены в журнале запуска.</small>
+      <button type="button" onclick="window.pywebview?.api?.close()">Закрыть</button>
+    </div>
+  </main>
+  <script>
+    // Create the curves once. Only their two parent groups move during startup.
+    document.querySelectorAll('.waves g').forEach((band, index) => {
+      for (let i = 0; i < 24; i++) {
+        const line = document.createElementNS(band.namespaceURI, 'path');
+        const y = 126 + i * 5 + index * 35;
+        const crest = 116 - i * 4 + index * 146;
+        line.setAttribute('d', `M-90 ${y} C180 ${crest} 280 ${410 - crest} 720 200
+          S1190 ${crest} 1530 ${400 - y}`);
+        band.append(line);
+      }
+    });
+    if (document.body.classList.contains('loading')) {
+      const start = Date.now();
+      const elapsed = document.getElementById('elapsed');
+      setInterval(() => {
+        const seconds = Math.floor((Date.now() - start) / 1000);
+        if (seconds >= 10) elapsed.textContent = `Подготовка идёт ${seconds} с. Окно остаётся доступным.`;
+      }, 1000);
+    }
+  </script>
+  <script>{{DESKTOP_SHORTCUTS}}</script>
+</body>
+</html>

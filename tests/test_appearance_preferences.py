@@ -28,6 +28,22 @@ class AppearancePreferencesTests(unittest.TestCase):
         save_preferences({'custom_colors': {'dark': colors['dark']}})
         self.assertEqual(read_preferences()['custom_colors'], {'dark': colors['dark']})
 
+    def test_effects_survive_restarts_and_other_preference_changes(self):
+        self.assertEqual(read_preferences()['effects'], 'standard')
+        for level in ('minimal', 'standard', 'full'):
+            with self.subTest(level=level):
+                save_preferences({'effects': level})
+                save_preferences({'theme': 'light'})
+                self.assertEqual(read_preferences()['effects'], level)
+
+    def test_invalid_effects_leave_saved_preferences_untouched(self):
+        save_preferences({'effects': 'full', 'theme': 'light'})
+        original = (self.root / 'preferences.json').read_bytes()
+        for value in ('', 'false', 'high', 0, False, None, [], {}):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                save_preferences({'effects': value, 'theme': 'dark'})
+            self.assertEqual((self.root / 'preferences.json').read_bytes(), original)
+
     def test_invalid_colors_or_panel_values_never_modify_saved_settings(self):
         save_preferences({'custom_colors': {'dark': {'accent': '#112233'}}})
         original = (self.root / 'preferences.json').read_bytes()
@@ -43,11 +59,12 @@ class AppearancePreferencesTests(unittest.TestCase):
             self.assertEqual((self.root / 'preferences.json').read_bytes(), original)
 
     def test_legacy_or_corrupt_preferences_keep_a_usable_default_palette_and_panel(self):
-        for value in ({'language': 'uk'}, {'custom_colors': 'invalid', 'folders_collapsed': 'false'}, []):
+        for value in ({'language': 'uk'}, {'custom_colors': 'invalid', 'folders_collapsed': 'false', 'effects': []}, []):
             (self.root / 'preferences.json').write_text(json.dumps(value))
             prefs = read_preferences()
             self.assertEqual(prefs['custom_colors'], {})
             self.assertFalse(prefs['folders_collapsed'])
+            self.assertEqual(prefs['effects'], 'standard')
 
     def test_failed_atomic_save_retains_previous_colors(self):
         save_preferences({'custom_colors': {'dark': {'accent': '#112233'}}})

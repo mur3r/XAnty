@@ -50,6 +50,38 @@ test('profile names, avatar text, tags and notes are escaped and tag chips stay 
  assert.equal((tags.match(/class="profile-tag"/g)||[]).length,3);assert.match(tags,/\+97/);assert.match(tags,/tag99/);
 });
 
+test('the avatar ring reflects actual browser activity, independently of the work status',()=>{
+ const e=environment();
+ for(const [flags,state,action,ring] of [
+  [{profile_status:'active'},'idle','login',false],
+  [{opening:true},'busy','login',true],
+  [{has_browser:true,profile_status:'unused'},'running','close',true],
+  [{has_browser:true,closing:true},'busy','close',true],
+  [{launch_error:'Failed'},'error','login',false],
+ ]){
+  e.c.account={username:'example',index:1,...flags};
+  const html=e.run('rowHTML(account)');
+  assert.ok(html.includes('data-browser="'+state+'"'));
+  assert.equal(html.includes('class="profile-ring"'),ring);
+  assert.equal(html.includes('data-act="'+action+'" disabled'),state==='busy');
+ }
+});
+
+test('a status refresh only animates the rows which were pending on this page',()=>{
+ const e=environment(),a=e.makeNode('a'),b=e.makeNode('b'),check=e.makeNode('check');
+ a.dataset={u:'a',browser:'running'};b.dataset={u:'b',browser:'running'};
+ a.querySelector=()=>check;b.querySelector=()=>null;
+ e.c.document.querySelectorAll=selector=>selector==='#rows tr[data-u]'?[a,b]:[];
+ e.run('ProfilesScreen.afterRender({pending:new Set(["a"]),checking:new Set(["a"])})');
+ assert.equal(a.classList.contains('browser-ready'),true);
+ assert.equal(b.classList.contains('browser-ready'),false);
+ assert.equal(check.classList.contains('confirmed'),true);
+ a.classList.remove('browser-ready');check.classList.remove('confirmed');
+ e.run('ProfilesScreen.afterRender(ProfilesScreen.beforeRender())');
+ assert.equal(a.classList.contains('browser-ready'),false);
+ assert.equal(check.classList.contains('confirmed'),false);
+});
+
 test('a five thousand profile list is filtered once per render and only the selected page is built',()=>{
  const e=environment();
  for(const selector of ['#rows','.profile-panel','#empty','#no-matches','#page-count','#page-prev','#page-next'])e.makeNode(selector);

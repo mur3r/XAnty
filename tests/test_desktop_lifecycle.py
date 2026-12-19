@@ -1,5 +1,6 @@
 """Closing the native window stops its background server."""
 import asyncio
+import base64
 import importlib.util
 import json
 import os
@@ -58,7 +59,9 @@ class DesktopLifecycleTests(unittest.TestCase):
             updater.update_on_startup.assert_awaited_once()
             updater.shutdown.assert_awaited_once()
             window.evaluate_js.assert_called_once()
+            self.assertIn('id="startup-status"', window.html)
             self.assertIn('Устанавливаем обновление…', window.html)
+            self.assertNotIn('Загружаем профили и настройки…', window.html)
             backend.assert_not_called()
             window.load_url.assert_not_called()
 
@@ -136,7 +139,16 @@ class DesktopLifecycleTests(unittest.TestCase):
             with patch.dict(sys.modules, modules), patch.dict(os.environ, {'XANTY_UPDATE_HEALTH_FILE': str(health)}):
                 desktop.run_desktop()
                 self.assertIsNone(os.environ.get('XANTY_UPDATE_HEALTH_FILE'))
-            self.assertIn('XAnty', state['loading_html'])
+            html = state['loading_html']
+            static = ROOT.parent / 'web' / 'static'
+            logo = base64.b64encode((static / 'assets' / 'app-icon.png').read_bytes()).decode('ascii')
+            self.assertTrue(f'src="data:image/png;base64,{logo}"' in html, 'Startup must embed the app icon unchanged')
+            self.assertIn((static / 'desktop-shortcuts.js').read_text(encoding='utf-8'), html)
+            self.assertIn('<body class="loading">', html)
+            self.assertIn('Загружаем профили и настройки…', html)
+            self.assertIn('prefers-reduced-motion: reduce', html)
+            self.assertNotIn('<script src=', html)
+            self.assertNotIn('<link rel="stylesheet"', html)
             self.assertEqual(state.get('url'), 'http://127.0.0.1:12345/', state)
             self.assertEqual(json.loads(health.read_text(encoding='utf-8')), {'version': __version__, 'pid': os.getpid()})
 
@@ -271,7 +283,7 @@ class DesktopLifecycleTests(unittest.TestCase):
                 state['window'] = Window(kwargs['html'])
                 return state['window']
             def fail(*args, **kwargs):
-                raise RuntimeError('Workspace is unavailable')
+                raise RuntimeError('Workspace is unavailable <test> & retry')
             def start(func, **kwargs):
                 func()
                 self.assertTrue(shown.wait(3))
@@ -284,7 +296,9 @@ class DesktopLifecycleTests(unittest.TestCase):
             }
             with patch.dict(sys.modules, modules):
                 desktop.run_desktop()
-            self.assertTrue('Workspace is unavailable' in state['rendered'], 'Early error was replaced by the loading page')
+            self.assertIn('<body class="error">', state['rendered'])
+            self.assertIn('Workspace is unavailable &lt;test&gt; &amp; retry', state['rendered'])
+            self.assertIn('window.pywebview?.api?.close()', state['rendered'])
             self.assertIn('backend_error', (Path(directory)/'startup.log').read_text(encoding='utf-8'))
 
     def test_closing_while_starting_never_navigates_to_a_late_server(self):

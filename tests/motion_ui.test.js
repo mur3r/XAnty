@@ -20,7 +20,7 @@ function environment(reduced=false,dialogs=false){
  const body=element(),foot=element(),close=element(),modal=element(),root=element(),previous=element(),main=element(),toggle=element(),error=element(),overlays=[];
  root.append=el=>overlays.push(el);
  let overlay;
- const document={activeElement:previous,addEventListener(){},querySelector:s=>s==='#modal-root'?root:s==='#screen-main'?main:s==='#btn-sidebar-toggle'?toggle:s==='#dialog-title'&&overlays.some(el=>el.isConnected&&el.innerHTML.includes('id="dialog-title"'))?{}:null,
+ const document={...element(),documentElement:{...element(),dataset:{},clientWidth:800,clientHeight:600},activeElement:previous,querySelector:s=>s==='#modal-root'?root:s==='#screen-main'?main:s==='#btn-sidebar-toggle'?toggle:s==='#dialog-title'&&overlays.some(el=>el.isConnected&&el.innerHTML.includes('id="dialog-title"'))?{}:null,
   createElement(tag){const el=element();if(tag==='div'){overlay=el;el.querySelector=s=>({'.modal-body':body,'.modal-foot':foot,'[data-close]':close,'.modal':modal,'[data-error]':error}[s]||null);}return el;}};
  const c=vm.createContext({document,matchMedia:()=>media,Map,Set,console,
   setTimeout:(fn,ms)=>{timers.set(++timerId,{fn,ms});return timerId;},clearTimeout:id=>timers.delete(id),
@@ -63,6 +63,95 @@ test('changing the system preference immediately finishes pending entrances and 
  e.run('Motion.enter(a,"view");Motion.exit(b)');assert.equal(e.timers.size,2);
  e.reduce();assert.equal(e.timers.size,0);assert.equal(e.c.b.isConnected,false);
  assert.equal(e.c.a.classList.contains('motion-enter-view'),false);
+});
+
+test('effect preferences preview immediately and never override system reduced motion',()=>{
+ const e=environment(),doc=e.c.document;e.c.node=element();
+ e.run('Motion.enter(node,"dialog")');
+ doc.emitEvent('appearancechange',{detail:{effects:'minimal'}});
+ assert.equal(e.timers.size,0);assert.equal(e.run('Motion.reduced()'),true);
+ e.run('Motion.setEffects("unrecognized")');
+ assert.equal(doc.documentElement.dataset.effects,'standard');
+ assert.equal(e.run('Motion.reduced()'),false);
+ e.reduce();e.run('Motion.setEffects("full")');
+ assert.equal(doc.documentElement.dataset.effects,'full');
+ assert.equal(e.run('Motion.reduced()'),true);
+});
+
+test('summary increments and decrements animate only actual changes through replacements',()=>{
+ const e=environment();
+ const render=value=>{
+  const number={...element(),textContent:String(value)};
+  e.c.root={querySelectorAll:()=>[{dataset:{stat:'opened'},querySelector:()=>number}]};
+  e.run('Motion.summary(root)');
+  return number;
+ };
+ render(3);render(3);assert.equal(e.timers.size,0);
+ const increment=render(4);assert.equal(increment.properties['--motion-count-offset'],'6px');
+ assert.equal(increment.classList.contains('motion-enter-count'),true);e.flush();
+ const decrement=render(2);assert.equal(decrement.properties['--motion-count-offset'],'-6px');e.flush();
+ e.run('Motion.setEffects("minimal")');render(0);assert.equal(e.timers.size,0);
+ e.run('Motion.setEffects("standard")');render(0);assert.equal(e.timers.size,0);
+});
+
+test('folder highlight moves by the measured distance only on explicit visible changes',()=>{
+ const e=environment(),list=element();
+ const before={...element(),dataset:{folder:''},offsetTop:0};
+ const after={...element(),dataset:{folder:'Папка [1]'},offsetTop:93};
+ const tabs={querySelector:()=>after,querySelectorAll:()=>[before,after]};
+ e.c.document.querySelector=s=>s==='#folder-tabs'?tabs:s==='#rows'?list:null;
+ e.run('Motion.folderChanged("")');
+ assert.equal(after.properties['--motion-folder-offset'],'-93px');
+ assert.equal(after.classList.contains('motion-enter-folder'),true);
+ assert.equal(list.classList.contains('motion-enter-list'),true);
+ e.flush();e.run('Motion.folderChanged("Папка [1]")');assert.equal(e.timers.size,0);
+ e.run('Motion.folderChanged("filtered out")');
+ assert.equal(after.classList.contains('motion-enter-folder'),false);
+ assert.equal(list.classList.contains('motion-enter-list'),true);
+ e.reduce();e.c.document.querySelector=()=>{throw Error('Unexpected geometry lookup');};
+ e.run('Motion.folderChanged("")');assert.equal(e.timers.size,0);
+});
+
+test('toast countdown follows the actual lifetime without adding cleanup timers',()=>{
+ const e=environment();e.c.timed=element();e.c.persistent=element();
+ e.run('Motion.enter(timed,"toast",12000);Motion.enter(timed,"toast",5000);Motion.enter(persistent,"toast",0)');
+ assert.equal(e.c.timed.properties['--motion-toast-duration'],'12000ms');
+ assert.equal(e.c.timed.classList.contains('motion-timed'),true);
+ assert.equal(e.c.persistent.classList.contains('motion-timed'),false);
+ assert.equal(e.timers.size,2);e.flush();assert.equal(e.timers.size,0);
+ assert.equal(e.c.timed.classList.contains('motion-timed'),true);
+});
+
+test('theme reveals start at the control and allow persistence before animation completion',async()=>{
+ const e=environment(),doc=e.c.document,root=doc.documentElement;
+ let finish,skipped=0;
+ e.c.trigger={getBoundingClientRect:()=>({left:10,top:550,width:40,height:40})};
+ doc.startViewTransition=callback=>({
+  ready:Promise.resolve(),updateCallbackDone:Promise.resolve().then(callback),
+  finished:new Promise(resolve=>{finish=resolve;}),skipTransition(){skipped++;finish();}
+ });
+ await e.run('globalThis.calls=0;Motion.theme(trigger,()=>calls++)');
+ assert.equal(e.c.calls,1);assert.equal(root.classList.contains('motion-theme'),true);
+ assert.equal(root.properties['--motion-origin'],'30px 570px');
+ assert.equal(root.properties['--motion-radius'],Math.ceil(Math.hypot(770,570))+'px');
+ e.reduce();await Promise.resolve();
+ assert.equal(skipped,1);assert.equal(root.classList.contains('motion-theme'),false);
+});
+
+test('unavailable or skipped transitions always apply the requested theme once',async()=>{
+ const e=environment(),doc=e.c.document;
+ e.c.trigger={getBoundingClientRect:()=>({left:0,top:0,width:32,height:32})};
+ const switchTheme=()=>e.run('Motion.theme(trigger,()=>calls++)');
+ e.run('globalThis.calls=0');await switchTheme();assert.equal(e.c.calls,1);
+ doc.startViewTransition=()=>{throw Error('Unavailable');};
+ await switchTheme();assert.equal(e.c.calls,2);
+ assert.equal(doc.documentElement.classList.contains('motion-theme'),false);
+ doc.startViewTransition=callback=>({
+  ready:Promise.reject(Error('Snapshot skipped')),updateCallbackDone:Promise.resolve(callback()),finished:Promise.resolve()
+ });
+ await switchTheme();assert.equal(e.c.calls,3);
+ e.reduce();e.c.trigger.getBoundingClientRect=()=>{throw Error('Unexpected geometry lookup');};
+ await switchTheme();assert.equal(e.c.calls,4);
 });
 
 test('canceled entrances can restart and detached elements never queue work',()=>{

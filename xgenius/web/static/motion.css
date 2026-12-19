@@ -1,5 +1,11 @@
-/* Motion is limited to individual controls, overlays and active surfaces. */
-:root { --motion-fast: 150ms; --motion-normal: 180ms; --motion-exit: 160ms; --motion-slow: 220ms; --motion-progress-from: 1; --motion-exit-opacity: 1; }
+/* Default durations are intentionally short for repeated desktop operations. */
+:root {
+  --motion-fast: 150ms; --motion-normal: 180ms; --motion-exit: 160ms; --motion-slow: 220ms;
+  --motion-accent: 290ms; --motion-theme: 550ms; --motion-origin: 50% 50%; --motion-radius: 150vmax;
+  --motion-folder-offset: 0px; --motion-count-offset: 6px; --motion-toast-duration: 0ms;
+  --motion-progress-from: 1; --motion-exit-opacity: 1;
+}
+:root[data-effects=full] { --motion-fast: 180ms; --motion-normal: 220ms; --motion-slow: 280ms; --motion-accent: 360ms; --motion-theme: 730ms; }
 .btn,.icon-button,.rail-button,.folder-tab,.transfer-option,.row-options summary,.text-button {
   transition-duration: var(--motion-normal);
   transition-timing-function: var(--ease-out);
@@ -19,13 +25,25 @@
 .btn:has(.spinner):disabled,.proxy-check:has(.spinner):disabled { opacity: 1; cursor: progress; }
 .profiles-view .start-button:has(.spinner) { box-shadow: none; }
 .motion-enter-view { animation: xanty-enter-view var(--motion-normal) var(--ease-out); }
-.motion-enter-startup { animation: xanty-enter-startup var(--motion-slow) var(--ease-out); }
+.motion-enter-startup { animation: xanty-enter-startup var(--motion-accent) var(--ease-out); }
+#screen-main.motion-enter-startup .summary,.motion-enter-count { animation: xanty-enter-rise var(--motion-accent) var(--ease-out); }
+:root[data-effects=full] #screen-main.motion-enter-startup .profile-panel { animation: xanty-enter-view var(--motion-slow) 65ms var(--ease-out) backwards; }
 .motion-enter-banner { animation: xanty-enter-banner var(--motion-normal) var(--ease-out); }
-.motion-enter-dialog { animation: xanty-enter-overlay var(--motion-normal) var(--ease-out); }
-.motion-enter-dialog > .premium-dialog { animation: xanty-enter-dialog var(--motion-normal) var(--ease-out); }
+.motion-enter-dialog { animation: xanty-enter-overlay var(--motion-accent) var(--ease-out); }
+.motion-enter-dialog > .premium-dialog { animation: xanty-enter-dialog var(--motion-accent) var(--ease-out); }
+:root[data-effects=full] .motion-enter-dialog .settings-group { animation: xanty-enter-rise var(--motion-slow) 55ms var(--ease-out) backwards; }
 .motion-enter-dialog.release-screen > .premium-dialog { animation-name: xanty-enter-view; }
 .motion-enter-menu { animation: xanty-enter-menu var(--motion-fast) var(--ease-out); transform-origin: top right; }
-.motion-enter-toast { animation: xanty-enter-toast var(--motion-normal) var(--ease-out); }
+.motion-enter-toast { animation: xanty-enter-toast var(--motion-accent) var(--ease-out); }
+.motion-enter-toast .toast-icon { animation: xanty-enter-icon var(--motion-slow) var(--ease-out); }
+.toast.motion-timed::after {
+  content: ""; position: absolute; inset: auto var(--radius-lg) 0; height: 2px; border-radius: 2px;
+  pointer-events: none; opacity: .65; background: var(--accent); transform-origin: left center;
+  animation: xanty-countdown var(--motion-toast-duration) linear forwards;
+}
+.toast.motion-timed.ok::after { background: var(--ok); }
+.toast.motion-timed.warn::after { background: var(--warn); }
+.toast.motion-timed.error::after { background: var(--err); }
 .motion-exit,.motion-exit * { pointer-events: none !important; }
 .modal-overlay.motion-exit { animation: xanty-exit-overlay var(--motion-exit) var(--ease-standard) forwards; }
 .modal-overlay.motion-exit > .premium-dialog { animation: xanty-exit-dialog var(--motion-exit) var(--ease-standard) forwards; }
@@ -33,19 +51,50 @@
 .toast.motion-exit { animation: xanty-exit-toast var(--motion-exit) var(--ease-standard) forwards; }
 .progress-track > i { transform-origin: left center; transition: width var(--motion-normal) var(--ease-standard); }
 .progress-track > i.motion-enter-progress { animation: xanty-enter-progress var(--motion-normal) var(--ease-out); }
+
+/* The indicator follows its button even when the sidebar is filtered or collapsed. */
+#folder-tabs { isolation: isolate; }
+#folder-tabs.folder-list .folder-tab.active { background: transparent; box-shadow: none; border-color: transparent; }
+#folder-tabs .folder-tab.active::before {
+  content: ""; position: absolute; inset: -1px; z-index: -1; pointer-events: none; border-radius: inherit;
+  border: 1px solid var(--color-accent-border); background: var(--accent-soft);
+  background: linear-gradient(105deg,color-mix(in srgb,var(--accent) 20%,transparent),var(--accent-soft));
+  box-shadow: inset 2px 0 var(--accent), inset 0 1px var(--color-highlight);
+}
+#folder-tabs .motion-enter-folder.active::before { animation: xanty-enter-folder var(--motion-accent) cubic-bezier(.2,.86,.22,1); }
+.motion-enter-list { animation: xanty-enter-view var(--motion-slow) var(--ease-out); }
+:root[data-effects=full] .motion-enter-list > tr:nth-child(-n+8) .profile-identity { animation: xanty-enter-rise var(--motion-slow) var(--ease-out); }
+
+/* Keep the real loading label and spinner visible while the list is pending. */
+.profiles-loading::after {
+  content: ""; flex: 1 1 0; max-width: 360px; height: 8px; border-radius: var(--radius-pill); opacity: .5;
+  background: linear-gradient(105deg,var(--color-accent-border) 35%,var(--color-accent-ink) 50%,var(--color-accent-border) 65%) 100% 0 / 300% 100%;
+  mask-image: linear-gradient(to right,currentColor 25%,transparent 25% 28%,currentColor 28% 68%,transparent 68% 71%,currentColor 71%);
+  animation: xanty-loading 1.35s ease-in-out infinite;
+}
+:root.motion-theme * { transition: none !important; }
+:root.motion-theme::view-transition-old(root),:root.motion-theme::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+:root.motion-theme::view-transition-new(root) { animation: xanty-theme var(--motion-theme) cubic-bezier(.46,.04,.19,1) both; }
+@keyframes xanty-theme { from { clip-path: circle(0 at var(--motion-origin)); } to { clip-path: circle(var(--motion-radius) at var(--motion-origin)); } }
+@keyframes xanty-enter-folder { from { transform: translateY(var(--motion-folder-offset)); } to { transform: none; } }
+@keyframes xanty-enter-rise { from { opacity: .35; transform: translateY(var(--motion-count-offset)); } to { opacity: 1; transform: none; } }
+@keyframes xanty-enter-icon { from { transform: scale(.72) rotate(-10deg); } to { transform: none; } }
+@keyframes xanty-countdown { to { transform: scaleX(0); } }
+@keyframes xanty-loading { to { background-position: 0 0; } }
 @keyframes xanty-enter-view { from { opacity: .65; } to { opacity: 1; } }
 @keyframes xanty-enter-startup { from { opacity: .55; } to { opacity: 1; } }
 @keyframes xanty-enter-banner { from { opacity: .5; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
-@keyframes xanty-enter-overlay { from { opacity: .4; } to { opacity: 1; } }
-@keyframes xanty-enter-dialog { from { transform: translateY(6px) scale(.99); } to { transform: none; } }
-@keyframes xanty-enter-menu { from { opacity: .45; transform: translateY(-3px) scale(.985); } to { opacity: 1; transform: none; } }
-@keyframes xanty-enter-toast { from { opacity: .35; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes xanty-enter-overlay { from { opacity: .12; } to { opacity: 1; } }
+@keyframes xanty-enter-dialog { from { transform: translateY(14px) scale(.974); } to { transform: none; } }
+@keyframes xanty-enter-menu { from { opacity: .25; transform: translateY(-4px) scale(.966); } to { opacity: 1; transform: none; } }
+@keyframes xanty-enter-toast { from { opacity: .15; transform: translateY(10px) scale(.984); } to { opacity: 1; transform: none; } }
 @keyframes xanty-exit-overlay { from { opacity: var(--motion-exit-opacity,1); } to { opacity: 0; } }
-@keyframes xanty-exit-dialog { to { transform: translateY(3px) scale(.995); } }
+@keyframes xanty-exit-dialog { to { transform: translateY(6px) scale(.986); } }
 @keyframes xanty-exit-toast { from { opacity: var(--motion-exit-opacity,1); } to { opacity: 0; transform: translateY(4px); } }
 @keyframes xanty-enter-progress { from { transform: scaleX(var(--motion-progress-from,1)); } to { transform: scaleX(1); } }
+:root[data-effects=minimal] *,:root[data-effects=minimal] *::before,:root[data-effects=minimal] *::after { transition: none !important; }
+:root[data-effects=minimal] .profiles-loading::after,:root[data-effects=minimal] .toast.motion-timed::after { content: none; }
 @media (prefers-reduced-motion:reduce) {
-  :root { --motion-fast: 0ms; --motion-normal: 0ms; --motion-exit: 0ms; --motion-slow: 0ms; }
   *,*::before,*::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .btn,.icon-button,.rail-button,.transfer-option { transform: none !important; }
 }

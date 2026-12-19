@@ -14,6 +14,7 @@ def valid_columns(value):
 
 
 _COLOR_KEYS = {'accent', 'background', 'sidebar', 'surface', 'text', 'muted'}
+_EFFECT_LEVELS = ('minimal', 'standard', 'full')
 
 
 def valid_colors(value):
@@ -24,7 +25,8 @@ def valid_colors(value):
 
 
 def read_preferences():
-    result = {'language': 'ru', 'theme': 'dark', 'columns': list(DEFAULT_COLUMNS), 'trash_retention_days': 30,
+    result = {'language': 'ru', 'theme': 'dark', 'effects': 'standard',
+              'columns': list(DEFAULT_COLUMNS), 'trash_retention_days': 30,
               'session_autosave': True, 'autosave_seconds': 60, 'custom_colors': {}, 'folders_collapsed': False, 'export_directory': ''}
     try:
         data = json.loads((application_home() / 'preferences.json').read_text(encoding='utf-8'))
@@ -32,6 +34,8 @@ def read_preferences():
             result['language'] = data['language']
         if data.get('theme') in ('dark', 'light'):
             result['theme'] = data['theme']
+        if data.get('effects') in _EFFECT_LEVELS:
+            result['effects'] = data['effects']
         directory = data.get('export_directory')
         if isinstance(directory, str) and len(directory) <= 4096 and not any(ord(char) < 32 for char in directory):
             result['export_directory'] = directory
@@ -53,7 +57,7 @@ def read_preferences():
 
 
 def save_preferences(data):
-    if not isinstance(data, dict) or set(data) - {'language', 'theme', 'columns', 'trash_retention_days',
+    if not isinstance(data, dict) or set(data) - {'language', 'theme', 'effects', 'columns', 'trash_retention_days',
                                                'session_autosave','autosave_seconds','custom_colors','folders_collapsed','export_directory'}:
         raise ValueError('Invalid interface preferences')
     result = read_preferences()
@@ -61,6 +65,8 @@ def save_preferences(data):
         raise ValueError('Unsupported interface language')
     if 'theme' in data and data['theme'] not in ('dark', 'light'):
         raise ValueError('Unsupported interface theme')
+    if 'effects' in data and data['effects'] not in _EFFECT_LEVELS:
+        raise ValueError('Unsupported interface effects level')
     if 'columns' in data and not valid_columns(data['columns']):
         raise ValueError('Invalid table columns')
     if 'trash_retention_days' in data:

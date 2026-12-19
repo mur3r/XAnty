@@ -747,8 +747,12 @@ release_notes_hint|Все предыдущие обновления доступ
 
 {
  const rows=`
-appearance_title|Цвета интерфейса|Interface colors|Кольори інтерфейсу
+appearance_title|Оформление|Appearance|Оформлення
 appearance_mode|Режим оформления|Appearance mode|Режим оформлення
+appearance_effects|Интенсивность эффектов|Visual effects|Інтенсивність ефектів
+appearance_effects_minimal|Минимальная|Minimal|Мінімальна
+appearance_effects_standard|Стандартная|Standard|Стандартна
+appearance_effects_full|Максимальная|Full|Максимальна
 appearance_presets|Готовые темы|Ready-made themes|Готові теми
 appearance_presets_hint|Выберите готовую палитру. У каждой есть светлый и тёмный варианты.|Choose a palette. Each includes a light and a dark version.|Виберіть палітру. Кожна має світлий і темний варіанти.
 appearance_preset_amethyst|Аметист|Amethyst|Аметист
@@ -769,7 +773,7 @@ appearance_surface|Карточки и окна|Cards and dialogs|Картки �
 appearance_text|Основной текст|Primary text|Основний текст
 appearance_muted|Вторичный текст|Secondary text|Другорядний текст
 appearance_reset|Сбросить цвета этой темы|Reset this theme's colors|Скинути кольори цієї теми
-appearance_preview|Изменения видны сразу. Сохраните их кнопкой «Сохранить»; закрытие окна отменяет просмотр.|Changes preview immediately. Save to keep them; closing cancels the preview.|Зміни видно одразу. Збережіть їх кнопкою «Зберегти»; закриття скасовує попередній перегляд.
+appearance_preview|Изменения видны сразу. Чтобы оставить их, нажмите «Сохранить». Закрытие окна отменит изменения.|Changes appear immediately. Select Save to keep them or close the window to undo them.|Зміни видно одразу. Щоб залишити їх, натисніть «Зберегти». Закриття вікна скасує зміни.
 quality_navigation|Панель папок|Folder panel|Панель папок
 `;
  for(const line of rows.trim().split('\n')){const [key,...values]=line.split('|');I18N.messages[key]=values;}
